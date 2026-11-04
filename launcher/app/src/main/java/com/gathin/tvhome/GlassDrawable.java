@@ -17,9 +17,10 @@ import android.graphics.drawable.Drawable;
 import android.view.View;
 
 /**
- * "Liquid glass" for pills, cards and buttons: the blurred backdrop behind the view, a light tint, a
- * soft sheen on the upper half and a thin even edge. Without a backdrop (no photo or
- * wallpaper) it falls back to the plain translucent pill the launcher always had.
+ * Glass for pills, cards, buttons and menus. Pills, cards and buttons are the dock's light frost: a white tint
+ * fading downwards over the sharp picture and a faint even edge. Menus (a veil set) are the blurred backdrop behind
+ * the view, darkened so their rows read, with a soft sheen and a thin edge; without a backdrop (no photo or
+ * wallpaper) they are a plain translucent panel.
  */
 final class GlassDrawable extends Drawable {
     private final View owner;
@@ -47,34 +48,44 @@ final class GlassDrawable extends Drawable {
     public void draw(Canvas c) {
         Rect b = getBounds();
         rect.set(b);
+        float r = Math.min(radius, rect.height() / 2f);
+        if (veil == 0) {
+            frost(c, rect, r, density);
+            return;
+        }
         owner.getLocationOnScreen(loc);
-        draw(c, rect, Math.min(radius, rect.height() / 2f), backdrop, loc[0] - b.left, loc[1] - b.top, density, veil);
+        draw(c, rect, r, backdrop, loc[0] - b.left, loc[1] - b.top, density, veil);
     }
 
-    /**
-     * Glass in rect (canvas coordinates). screenX/screenY: where the canvas origin sits on the screen,
-     * so the right part of the backdrop shows through.
-     */
-    /** The pills' and panels' edge before the glass: an even 1dp line, 22% white. */
+    /** The dock's light glass: white, 14% at the top fading to 5% at the bottom. */
+    static final int FROST_TOP = 0x24FFFFFF, FROST_BOTTOM = 0x0DFFFFFF;
+    /** Its edge: an even 1dp line, 12% white; brighter stood out as a white rim round the corners over a dark photo. */
+    static final int FROST_EDGE = 0x1FFFFFFF;
+
+    /** The dock's light frost in rect: the tint, then the faint edge just inside it. */
+    static void frost(Canvas c, RectF rect, float radius, float density) {
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        p.setShader(new LinearGradient(0, rect.top, 0, rect.bottom, FROST_TOP, FROST_BOTTOM, Shader.TileMode.CLAMP));
+        c.drawRoundRect(rect, radius, radius, p);
+        float sw = Math.max(1f, density);
+        RectF edge = new RectF(rect);
+        edge.inset(sw / 2f, sw / 2f);
+        p.setShader(null);
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(sw);
+        p.setColor(FROST_EDGE);
+        c.drawRoundRect(edge, radius, radius, p);
+    }
+
+    /** The menus' edge: an even 1dp line, 22% white. */
     static final int EDGE = 0x38FFFFFF;
 
-    static void draw(Canvas c, RectF rect, float radius, Backdrop backdrop, float screenX, float screenY, float density) {
-        draw(c, rect, radius, backdrop, screenX, screenY, density, 0, EDGE);
-    }
-
+    /**
+     * A menu's glass in rect (canvas coordinates): the blurred backdrop darkened by veil. screenX/screenY: where the
+     * canvas origin sits on the screen, so the right part of the backdrop shows through.
+     */
     static void draw(Canvas c, RectF rect, float radius, Backdrop backdrop, float screenX, float screenY,
                      float density, int veil) {
-        draw(c, rect, radius, backdrop, screenX, screenY, density, veil, EDGE);
-    }
-
-    static void draw(Canvas c, RectF rect, float radius, Backdrop backdrop, float screenX, float screenY,
-                     float density, int veil, int edgeColor) {
-        draw(c, rect, radius, backdrop, screenX, screenY, density, veil, edgeColor, 255);
-    }
-
-    /** @param alpha the glass body's opacity, 0 to 255: lower lets the sharp picture behind show through. */
-    static void draw(Canvas c, RectF rect, float radius, Backdrop backdrop, float screenX, float screenY,
-                     float density, int veil, int edgeColor, int alpha) {
         // One fill for the body of the glass: the blurred photo (veil already baked in) and the sheen on
         // its upper half, composed in a single shader so the GPU blends this area once, not four times.
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -95,14 +106,12 @@ final class GlassDrawable extends Drawable {
                     Shader.TileMode.CLAMP), sheen, PorterDuff.Mode.SRC_OVER);
         }
         p.setShader(body);
-        p.setAlpha(alpha);
         c.drawRoundRect(rect, radius, radius, p);
         if (veil != 0 && bmp != null) {
             p.setShader(null);
             p.setColor(veil);
             c.drawRoundRect(rect, radius, radius, p);
         }
-        p.setAlpha(255);
         // Edge: the same even line the pills and dock band had before the glass.
         float sw = Math.max(1f, density);
         RectF edge = new RectF(rect);
@@ -110,7 +119,7 @@ final class GlassDrawable extends Drawable {
         p.setStyle(Paint.Style.STROKE);
         p.setStrokeWidth(sw);
         p.setShader(null);
-        p.setColor(edgeColor);
+        p.setColor(EDGE);
         c.drawRoundRect(edge, radius, radius, p);
     }
 

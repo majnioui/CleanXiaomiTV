@@ -36,8 +36,7 @@ public class DockDecoration extends RecyclerView.ItemDecoration {
         band.setColor((Math.round(opacity * 2.55f) << 24) | 0x141416);
         edge.setStyle(Paint.Style.STROKE);
         edge.setStrokeWidth(density);
-        // 12% white: a 22% line (the pills' edge) stood out as a white rim round the band's corners over a dark photo.
-        edge.setColor(0x1FFFFFFF);
+        edge.setColor(GlassDrawable.FROST_EDGE);
     }
 
     float padPx() {
@@ -98,9 +97,9 @@ public class DockDecoration extends RecyclerView.ItemDecoration {
         padPx = even;
         float radius = radiusPx(AppAdapter.cornerRadius(cardWidth, density), even);
         if (rect.top != shaderTop || rect.bottom != shaderBottom) {
-            // The pills' glass (pill_bg: white, 18% fading to 8%), a little fainter over this much larger area.
-            band.setShader(new LinearGradient(0, rect.top, 0, rect.bottom, 0x24FFFFFF, 0x0DFFFFFF,
-                    Shader.TileMode.CLAMP));
+            // The same light frost as the pills (GlassDrawable.frost), kept so it is not remade on every scroll frame.
+            band.setShader(new LinearGradient(0, rect.top, 0, rect.bottom, GlassDrawable.FROST_TOP,
+                    GlassDrawable.FROST_BOTTOM, Shader.TileMode.CLAMP));
             shaderTop = rect.top;
             shaderBottom = rect.bottom;
         }
