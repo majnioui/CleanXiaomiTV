@@ -292,7 +292,7 @@
         </RelativeLayout>
 
         <!-- The wrapper clips at the grid's edge; the grid itself must not clip so scaled tiles can overflow their cells.
-             The side padding is room for the dock band (DockDecoration.PAD_X) inside that clip. -->
+             The side padding is room for the dock band (DockDecoration) inside that clip. -->
         <FrameLayout
             android:layout_width="match_parent"
             android:layout_height="0dp"

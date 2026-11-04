@@ -80,9 +80,9 @@
     <string name="weather_place" translatable="false">Casablanca</string>
     <!-- Grid rows left visible under the dock on the home screen. 0 = dock sits at the very bottom. -->
     <integer name="rows_below_dock">0</integer>
-    <!-- How opaque the dock band's glass is over the photo or wallpaper, 0 to 100: 100 is the solid frosted
-         band, lower lets more of the picture show through. -->
-    <integer name="dock_opacity">55</integer>
+    <!-- How strong the dock band's frosted glass tint is, 0 to 100: 100 is the full light glass (like the
+         top pills), lower makes the band fainter. -->
+    <integer name="dock_opacity">100</integer>
     <!-- Dock slots. Tiles are 180dp wide at 4 and shrink to fit from 5 up (about 144dp at 5, 117dp at 6 on a
          1080p TV). -->
     <integer name="columns">4</integer>

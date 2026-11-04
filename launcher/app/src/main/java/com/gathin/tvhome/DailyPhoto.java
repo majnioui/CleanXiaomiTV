@@ -1,6 +1,7 @@
 package com.gathin.tvhome;
 
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.util.Log;
@@ -21,10 +22,13 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.Date;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Random;
+import java.util.Set;
 
 /**
  * Bing's photos of the day, shared by the home screen (a different one every few hours) and the Clock
@@ -41,6 +45,8 @@ final class DailyPhoto {
     private static final int[] FROM = {0, 7};
     private static final String LIST = "https://www.bing.com/HPImageArchive.aspx?format=js&n=8";
     private static final int MAX_CACHED = 24;
+    /** Which photos Home and the screensaver have shown, each under its own history name. */
+    private static final String PREFS = "daily_photo";
 
     static final class Photo {
         final String url, key;
@@ -114,6 +120,41 @@ final class DailyPhoto {
             Log.w(TAG, "list save: " + e);
             return new ArrayList<>();
         }
+    }
+
+    /**
+     * The list with the photos not yet shown under this history first, then the ones already shown, each part in
+     * a random order: no photo comes back until every one in the list has had its turn.
+     */
+    static List<Photo> unseenFirst(Context ctx, String history, List<Photo> list, Random random) {
+        Set<String> shown = prefs(ctx).getStringSet(history, Collections.emptySet());
+        List<Photo> fresh = new ArrayList<>(), seen = new ArrayList<>();
+        for (Photo p : list) (shown.contains(p.key) ? seen : fresh).add(p);
+        Collections.shuffle(fresh, random);
+        Collections.shuffle(seen, random);
+        fresh.addAll(seen);
+        return fresh;
+    }
+
+    /**
+     * Notes p as shown under this history. Photos Bing has dropped from the list are forgotten; once every photo in
+     * the list has been shown, a new round starts with only p counted, so it is not the first to come back.
+     */
+    static synchronized void markShown(Context ctx, String history, Photo p, List<Photo> list) {
+        Set<String> current = new HashSet<>();
+        for (Photo q : list) current.add(q.key);
+        Set<String> shown = new HashSet<>(prefs(ctx).getStringSet(history, Collections.emptySet()));
+        shown.retainAll(current);
+        shown.add(p.key);
+        if (shown.containsAll(current)) {
+            shown.clear();
+            shown.add(p.key);
+        }
+        prefs(ctx).edit().putStringSet(history, shown).apply();
+    }
+
+    static SharedPreferences prefs(Context ctx) {
+        return ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
     }
 
     /** "/th?id=OHR.BrownSloth_EN-US123" -> "BrownSloth": the same photo has a different id per region. */

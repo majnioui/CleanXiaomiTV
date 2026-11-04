@@ -57,8 +57,6 @@ final class GlassDrawable extends Drawable {
      */
     /** The pills' and panels' edge before the glass: an even 1dp line, 22% white. */
     static final int EDGE = 0x38FFFFFF;
-    /** The dock band's edge before the glass: an even 1dp line, 12% white. */
-    static final int DOCK_EDGE = 0x1FFFFFFF;
 
     static void draw(Canvas c, RectF rect, float radius, Backdrop backdrop, float screenX, float screenY, float density) {
         draw(c, rect, radius, backdrop, screenX, screenY, density, 0, EDGE);

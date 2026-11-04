@@ -276,11 +276,11 @@ public class ClockDream extends DreamService {
 
     // ---- photos ---------------------------------------------------------------------------------
 
-    /** Today's list from Bing, or the last list saved when offline, in a new order each time; then the first photo. */
+    /** Today's list from Bing, or the last list saved when offline, unseen photos first; then the first photo. */
     private void loadPhotoList() {
         io.execute(() -> {
-            List<DailyPhoto.Photo> list = DailyPhoto.list(this);
-            java.util.Collections.shuffle(list, random);
+            // The photos not shown in an earlier screensaver first, so each one starts where the last left off.
+            List<DailyPhoto.Photo> list = DailyPhoto.unseenFirst(this, "dream", DailyPhoto.list(this), random);
             handler.post(() -> {
                 photos.clear();
                 photos.addAll(list);
@@ -294,9 +294,13 @@ public class ClockDream extends DreamService {
         photoIndex = (photoIndex + 1) % photos.size();
         final DailyPhoto.Photo p = photos.get(photoIndex);
         final int width = getResources().getDisplayMetrics().widthPixels;
+        final List<DailyPhoto.Photo> all = new ArrayList<>(photos);
         io.execute(() -> {
             Bitmap bmp = DailyPhoto.load(this, p, width);
-            if (bmp != null) handler.post(() -> showPhoto(bmp, p.caption()));
+            if (bmp != null) {
+                DailyPhoto.markShown(this, "dream", p, all);
+                handler.post(() -> showPhoto(bmp, p.caption()));
+            }
         });
     }
 

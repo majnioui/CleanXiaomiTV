@@ -98,6 +98,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private RecyclerView grid;
     private FrameLayout root;
     private GlassView glass;
+    private DockDecoration dockBand;
     private View ambient;
     private TextView heroName;
     private int ambientColor = -1;
@@ -342,7 +343,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         grid.setLayoutManager(glm);
         grid.setHasFixedSize(true);
         grid.setItemAnimator(null);
-        grid.addItemDecoration(new DockDecoration(COLUMNS, density, backdrop, cfg.dockOpacity));
+        dockBand = new DockDecoration(COLUMNS, density, cfg.dockOpacity);
+        grid.addItemDecoration(dockBand);
         backdrop.register(grid);
         grid.setLayoutAnimation(new LayoutAnimationController(
                 AnimationUtils.loadAnimation(this, R.anim.tile_enter), 0.06f));
@@ -805,7 +807,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private void showHero(int position, float dockTopInRoot) {
         String label = adapter.labelAt(position);
         int color = adapter.ambientColorAt(position);
-        float y = dockTopInRoot - DockDecoration.PAD_Y * density - 26 * density - heroName.getHeight();
+        float y = dockTopInRoot - dockBand.padPx() - 26 * density - heroName.getHeight();
         boolean changed = !label.contentEquals(heroName.getText());
 
         if (!heroShown) {
@@ -1441,7 +1443,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
 
     // ---- photo of the day -----------------------------------------------------------------------
 
-    /** Today's photo behind the home screen, once a day; the glass follows it. */
+    /** A photo of the day behind the home screen, a new one every PHOTO_HOURS; the glass follows it. */
     private void loadHomePhoto() {
         Calendar now = Calendar.getInstance();
         String slot = new java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.ROOT).format(now.getTime())
@@ -1452,14 +1454,27 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         final int w = dm.widthPixels, h = dm.heightPixels;
         new Thread(() -> {
             java.util.List<DailyPhoto.Photo> list = DailyPhoto.list(this);
-            // A random photo from the list for each slot, the same one all through the slot. If it can't
-            // be had (offline and not cached), the next ones in the list, up to three.
-            int start = list.isEmpty() ? 0 : new java.util.Random(slot.hashCode()).nextInt(list.size());
+            // A photo Home has not shown yet for each slot, the same one all through the slot (also after a
+            // restart). If it can't be had (offline and not cached), the next ones, up to three.
+            android.content.SharedPreferences prefs = DailyPhoto.prefs(this);
+            String kept = slot.equals(prefs.getString("home_slot", null)) ? prefs.getString("home_key", null) : null;
+            java.util.List<DailyPhoto.Photo> order =
+                    DailyPhoto.unseenFirst(this, "home", list, new java.util.Random(slot.hashCode()));
+            for (int i = 0; kept != null && i < order.size(); i++) {
+                if (order.get(i).key.equals(kept)) {
+                    order.add(0, order.remove(i));
+                    break;
+                }
+            }
             DailyPhoto.Photo chosen = null;
             Bitmap loaded = null;
-            for (int i = 0; i < Math.min(3, list.size()) && loaded == null; i++) {
-                chosen = list.get((start + i) % list.size());
+            for (int i = 0; i < Math.min(3, order.size()) && loaded == null; i++) {
+                chosen = order.get(i);
                 loaded = DailyPhoto.load(this, chosen, w);
+            }
+            if (loaded != null && !chosen.key.equals(kept)) {
+                DailyPhoto.markShown(this, "home", chosen, list);
+                prefs.edit().putString("home_slot", slot).putString("home_key", chosen.key).apply();
             }
             final Bitmap bmp = loaded;
             final DailyPhoto.Photo p = chosen;

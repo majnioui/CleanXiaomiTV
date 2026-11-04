@@ -44,7 +44,7 @@ final class Config {
     final int columns;
     final int gridColumns;
     final int rowsBelowDock;
-    /** How opaque the dock band's glass is, 0 to 100 (config.xml, dock_opacity); lower shows more of the photo. */
+    /** How strong the dock band's frosted glass tint is, 0 to 100 (config.xml, dock_opacity); lower is fainter. */
     final int dockOpacity;
     final boolean shamsiDate;
     final boolean dreamAthkar;
